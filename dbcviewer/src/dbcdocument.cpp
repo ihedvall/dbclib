@@ -25,6 +25,7 @@
 
 using namespace util::log;
 using namespace dbc;
+using namespace mdf;
 
 
 namespace {
@@ -104,7 +105,46 @@ void DbcDocument::OnImportCanMessageFile(wxCommandEvent &event) {
     LOG_ERROR() << "No header block in file. File: "
                 << reader.ShortName();
   }
-  auto* data_group = header->LastDataGroup();
+  // Find the first data group with CAN data
+  auto data_groups = header->DataGroups();
+  IDataGroup* data_group = nullptr;
+  const IChannelGroup* selected_group = nullptr;
+  const IChannel *master_channel = nullptr;
+  for (IDataGroup* dg_block : data_groups) {
+    if (dg_block == nullptr) {
+      continue;
+    }
+    const auto channel_groups = dg_block->ChannelGroups();
+    // Search for the master channel name (assuming relative time channel)
+    for (const IChannelGroup* mdf_group : channel_groups) {
+      if (mdf_group == nullptr || mdf_group->NofSamples() == 0 ) {
+        continue;
+      }
+      const std::string group_name = mdf_group->Name();
+      if (!group_name.starts_with("CAN")) { // Just in case LIN or other group exists
+        continue;
+      }
+      if (selected_group == nullptr ||
+                 mdf_group->NofSamples() > selected_group->NofSamples()) {
+        data_group = dg_block;
+        selected_group = mdf_group;
+        master_channel = nullptr;
+      } else {
+         continue;
+      }
+
+      for (const IChannel* mdf_channel : mdf_group->Channels()) {
+        if (mdf_channel == nullptr) {
+          continue;
+        }
+        if (mdf_channel->Type() == ChannelType::Master &&
+            mdf_channel->Sync() == ChannelSyncType::Time) {
+          master_channel = mdf_channel;
+        }
+      }
+    }
+  }
+
   if (data_group == nullptr) {
     LOG_ERROR() << "No data in file. File: "
                 << reader.ShortName();
@@ -117,31 +157,6 @@ void DbcDocument::OnImportCanMessageFile(wxCommandEvent &event) {
     return;
   }
 
-  // Search for the master channel name (assuming relative time channel)
-  mdf::IChannelGroup *selected_group = nullptr;
-  mdf::IChannel *master_channel = nullptr;
-  for (mdf::IChannelGroup* mdf_group : data_group->ChannelGroups()) {
-    if (mdf_group == nullptr || mdf_group->NofSamples() == 0 ) {
-      continue;
-    }
-    if (selected_group == nullptr ||
-               mdf_group->NofSamples() > selected_group->NofSamples()) {
-      selected_group = mdf_group;
-      master_channel = nullptr;
-    } else {
-      continue;
-    }
-
-    for (mdf::IChannel* mdf_channel : mdf_group->Channels()) {
-      if (mdf_channel == nullptr) {
-        continue;
-      }
-      if (mdf_channel->Type() == mdf::ChannelType::Master &&
-          mdf_channel->Sync() == mdf::ChannelSyncType::Time) {
-        master_channel = mdf_channel;
-      }
-    }
-  }
 
   const auto base_time = header->StartTime(); // Absolute time reference
 

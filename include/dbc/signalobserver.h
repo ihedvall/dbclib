@@ -123,7 +123,7 @@ bool SignalObserver::ChannelValue(size_t index, uint64_t& ns1970,
   switch (signal_.DataType()) {
     case SignalDataType::SignedData: {
       try {
-        const auto temp = sample.value.signed_value;
+        const int64_t temp = sample.value.signed_value;
         value = static_cast<V>(temp);
       } catch (const std::exception&) {
         valid = false;
@@ -140,7 +140,7 @@ bool SignalObserver::ChannelValue(size_t index, uint64_t& ns1970,
         valid = false;
       } else {
         try {
-          const auto temp = sample.value.unsigned_value;
+          const uint64_t temp = sample.value.unsigned_value;
           value = static_cast<V>(temp);
         } catch (const std::exception&) {
           valid = false;

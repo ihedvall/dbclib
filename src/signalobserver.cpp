@@ -5,7 +5,9 @@
 
 #include "dbc/signalobserver.h"
 #include <algorithm>
-
+#include <iomanip>
+#include <limits>
+#include <locale>
 
 namespace dbc {
 
@@ -125,8 +127,14 @@ bool SignalObserver::ChannelValue(size_t index, uint64_t& ns1970,
     switch (signal_.DataType()) {
       case SignalDataType::SignedData: {
         try {
-          const auto temp = sample.value.signed_value;
-          value = std::to_string(temp);
+          const int64_t temp = sample.value.signed_value;
+          std::string enum_text;
+          if (const bool exists = signal_.GetEnumString(temp, enum_text);
+              exists) {
+            value = std::move(enum_text);
+          } else {
+            value = std::move(std::to_string(temp));
+          }
         } catch (const std::exception&) {
           valid = false;
         }
@@ -154,27 +162,46 @@ bool SignalObserver::ChannelValue(size_t index, uint64_t& ns1970,
           }
         } else {
           try {
-            const auto temp = sample.value.unsigned_value;
-            value = std::to_string(temp);
+            const uint64_t temp = sample.value.unsigned_value;
+            std::string enum_text;
+            if (const bool exists = signal_.GetEnumString(static_cast<int64_t>(temp), enum_text);
+                exists) {
+              value = std::move(enum_text);
+            } else {
+              value = std::move(std::to_string(temp));
+            }
           } catch (const std::exception&) {
             valid = false;
           }
         }
         break;
       }
-      case SignalDataType::DoubleData:
+
       case SignalDataType::FloatData: {
         try {
-          const auto temp = sample.value.float_value;
-          std::ostringstream temp_text;
-          temp_text << temp;
-          value =temp_text.str();
+          const auto temp = static_cast<float>(sample.value.float_value);
+          std::ostringstream conv;
+          conv.imbue(std::locale::classic());
+          conv << std::setprecision(std::numeric_limits<float>::max_digits10 + 1) << temp;
+          value = std::move(conv.str());
         } catch (const std::exception&) {
           valid = false;
         }
         break;
       }
 
+      case SignalDataType::DoubleData: {
+        try {
+          const double temp = sample.value.float_value;
+          std::ostringstream conv;
+          conv.imbue(std::locale::classic());
+          conv << std::setprecision(std::numeric_limits<double>::max_digits10 + 1) << temp;
+          value = std::move(conv.str());
+        } catch (const std::exception&) {
+          valid = false;
+        }
+        break;
+      }
       default:
         valid = false;
         break;
@@ -211,18 +238,20 @@ bool SignalObserver::EngValue(size_t index, uint64_t& ns1970,
     case SignalDataType::SignedData: {
       int64_t channel = 0;
       valid = ChannelValue(index, ns1970, channel);
-
-      if (need_to_convert) {
+      std::string enum_text;
+      if (const bool exists = signal_.GetEnumString(channel, enum_text);
+          exists) {
+        value = std::move(enum_text);
+      } else if (need_to_convert) {
         auto temp = static_cast<double>(channel);
         temp *= signal_.Scale();
         temp += signal_.Offset();
         std::ostringstream conv;
-        conv << temp;
-        value = conv.str();
-      } else if (!signal_.EnumList().empty()) {
-        value = signal_.GetEnumString(channel);
+        conv.imbue(std::locale::classic());
+        conv << std::setprecision(std::numeric_limits<double>::max_digits10 + 1) << temp;
+        value = std::move(conv.str());
       } else {
-        value = std::to_string(channel);
+        value = std::move(std::to_string(channel));
       }
       break;
     }
@@ -237,17 +266,20 @@ bool SignalObserver::EngValue(size_t index, uint64_t& ns1970,
       } else {
         uint64_t channel = 0;
         valid = ChannelValue(index, ns1970, channel);
-        if (need_to_convert) {
+        std::string enum_text;
+        if (const bool exists = signal_.GetEnumString(static_cast<int64_t>(channel), enum_text);
+            exists) {
+          value = std::move(enum_text);
+        } else if (need_to_convert) {
           auto temp = static_cast<double>(channel);
           temp *= signal_.Scale();
           temp += signal_.Offset();
           std::ostringstream conv;
-          conv << temp;
-          value = conv.str();
-        } else if (!signal_.EnumList().empty()) {
-          value = signal_.GetEnumString(static_cast<int64_t>(channel));
+          conv.imbue(std::locale::classic());
+          conv << std::setprecision(std::numeric_limits<double>::max_digits10 + 1) << temp;
+          value = std::move(conv.str());
         } else {
-          value = std::to_string(channel);
+          value = std::move(std::to_string(channel));
         }
       }
       break;
@@ -256,15 +288,20 @@ bool SignalObserver::EngValue(size_t index, uint64_t& ns1970,
     case SignalDataType::FloatData: {
       float channel = 0;
       valid = ChannelValue(index, ns1970, channel);
-      if (need_to_convert) {
+      std::string enum_text;
+      if (const bool exists = signal_.GetEnumString(static_cast<int64_t>(channel), enum_text);
+          exists) {
+        value = std::move(enum_text);
+      } else if (need_to_convert) {
         auto temp = static_cast<double>(channel);
         temp *= signal_.Scale();
         temp += signal_.Offset();
         std::ostringstream conv;
-        conv << temp;
-        value = conv.str();
+        conv.imbue(std::locale::classic());
+        conv << std::setprecision(std::numeric_limits<double>::max_digits10 + 1) << temp;
+        value = std::move(conv.str());
       } else {
-        value = std::to_string(channel);
+        value = std::move(std::to_string(channel));
       }
       break;
     }
@@ -272,15 +309,20 @@ bool SignalObserver::EngValue(size_t index, uint64_t& ns1970,
     case SignalDataType::DoubleData: {
       double channel = 0;
       valid = ChannelValue(index, ns1970, channel);
-      if (need_to_convert) {
+      std::string enum_text;
+      if (const bool exists = signal_.GetEnumString(static_cast<int64_t>(channel), enum_text);
+          exists) {
+        value = std::move(enum_text);
+      } else if (need_to_convert) {
         auto temp = channel;
         temp *= signal_.Scale();
         temp += signal_.Offset();
         std::ostringstream conv;
-        conv << temp;
-        value = conv.str();
+        conv.imbue(std::locale::classic());
+        conv << std::setprecision(std::numeric_limits<double>::max_digits10 + 1) << temp;
+        value = std::move(conv.str());
       } else {
-        value = std::to_string(channel);
+        value = std::move(std::to_string(channel));
       }
       break;
     }

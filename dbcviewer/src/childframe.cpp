@@ -31,7 +31,7 @@
 using namespace util::log;
 
 namespace {
-#include "img/sub.xpm"
+#include "img/app.xpm"
 #include "img/tree_list.xpm"
 
 boost::asio::io_context kIoContext;
@@ -317,11 +317,8 @@ ChildFrame::ChildFrame(wxDocument *doc,
                          wxDefaultPosition, wxDefaultSize,
                          wxDEFAULT_FRAME_STYLE, wxASCII_STR(wxFrameNameStr)),
                          image_list_(16,16,false,11) {
-#ifdef _WIN32
-  wxIcon sub("SUB_ICON", wxBITMAP_TYPE_ICO_RESOURCE);
-#else
-  wxIcon sub {wxICON(sub)};
-#endif
+
+  wxIcon sub(wxICON(app));
   SetIcon(sub);
 
   auto* main_panel = new wxPanel(this);

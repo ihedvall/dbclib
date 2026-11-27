@@ -43,7 +43,7 @@ struct SignalValue {
   }
 };
 
-/** \brief Signal data type. */
+/** \brief Signal unscaled data type. */
 enum class SignalDataType : int {
   SignedData, ///< Signed integer.
   UnsignedData, ///< Unsigned integer.
@@ -186,8 +186,9 @@ class Signal {
   /** \brief Creates an extended multiplexor struct. */
   [[nodiscard]] ExtendedMux& GetExtendedMux();
 
+  [[nodiscard]] bool IsEnumerate() const;
   /** \brief Returns the enumerate text for an index. */
-  [[nodiscard]] std::string GetEnumString(int64_t index) const;
+  [[nodiscard]] bool GetEnumString(int64_t index, std::string& enum_text) const;
 
   /** \brief Parse out the signal value from a message data buffer. */
   void ParseMessage(const std::vector<uint8_t>& message, uint64_t ns1970,
@@ -239,7 +240,7 @@ class Signal {
   bool EngValue( T& value ) const;
 
   /** \brief Attach a sample observer. */
-  void AttachObserver(std::shared_ptr<ISampleObserver>& observer) const;
+  void AttachObserver(const std::shared_ptr<ISampleObserver>& observer) const;
   /** \brief Detach a sample observer. */
   void ClearObserverList() const;
 
@@ -343,13 +344,9 @@ bool Signal::ChannelValue(SignalValue& value) const;
 
 template <typename T>
 bool Signal::EngValue(T& value) const {
-  bool valid = true;
+  bool valid;
   value = {};
   bool need_to_convert = true;
-  // If it is an enumerate. We could convert the enum string but that's weird.
-  if (!enum_list_.empty()) {
-    need_to_convert = false;
-  }
   // Avoid truncation
   if (scale_ == 1.0 && offset_ == 0) {
     need_to_convert = false;
